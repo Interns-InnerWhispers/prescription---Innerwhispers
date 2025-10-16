@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InnerWhispers - Prescription</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            /* Print-specific styles for compact layout */
+            .container { padding: 0 !important; max-width: 100% !important; }
+            .p-4, .lg\:p-6, .lg\:p-8, .p-6 { padding: 0.5rem !important; }
+            .space-y-6, .lg\:space-y-8, .space-y-4, .lg\:space-y-6 { margin-top: 0.5rem !important; }
+            .py-3, .py-2, .py-1 { padding-top: 0.25rem !important; padding-bottom: 0.25rem !important; }
+            .px-4, .px-3, .px-2 { padding-left: 0.5rem !important; padding-right: 0.5rem !important; }
+            .mb-4, .mb-1 { margin-bottom: 0.25rem !important; }
+            .mt-4, .mt-2 { margin-top: 0.25rem !important; }
+            .pb-6 { padding-bottom: 0.5rem !important; }
+            .pt-6, .pt-4 { padding-top: 0.5rem !important; }
+            textarea, input { padding: 0.25rem !important; }
+            textarea { min-height: 2.5rem !important; height: 2.5rem !important; }
+            table th, table td { padding: 0.25rem !important; }
+        }
+        .medication-input { min-width: 100px; }
+        /* Compact view for small screens and printing */
+        @media (max-width: 640px), print {
+            .medication-input { min-width: 80px; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="alert-container" class="fixed top-4 right-4 z-50"></div>
+
+    <div class="container mx-auto p-4 lg:p-6 max-w-4xl">
+        <div class="bg-white rounded-xl shadow-sm p-4 lg:p-6 space-y-4 lg:space-y-6">
+            <!-- Header - More compact -->
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b pb-4 gap-2">
+                <div class="flex items-center gap-2">
+                    <div class="h-10 w-10 bg-emerald-600 rounded-lg flex items-center justify-center text-white font-semibold text-lg">IW</div>
+                    <div>
+                        <h1 class="text-lg font-semibold text-gray-900">InnerWhispers</h1>
+                        <p class="text-xs text-bold text-gray-500">Breaking Stigma, Building Wellness</p>
+                        <p class="text-xs text-gray-500">SBI Bank House, Abbanikunta, Labour Colony, Warangal, Telangana 506001</p> 
+                    </div>
+                </div>
+                <div class="text-left md:text-right">
+                    <p class="font-medium text-gray-900 text-sm"><span id="doctor-name" contenteditable="true">Dr. Navya Mounika</span></p>
+                    <p class="text-xs text-gray-500"><span id="doctor-qualification" contenteditable="true">M.B.B.S, M.D.Psychiatry</span></p>
+                    <p class="text-xs text-gray-500"><span id="doctor-specialization" contenteditable="true">Neuropsychiatrist</span></p>
+                    <p class="text-xs text-gray-500"><span id="doctor-registration" contenteditable="true">TSMC/FMR/23134</span></p>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap gap-2 no-print">
+                <button id="save-draft-btn" class="px-3 py-1 text-xs font-medium rounded-lg bg-white border border-gray-200 text-gray-700 hover:bg-gray-50">
+                    Save Draft
+                </button>
+                <button id="generate-pdf-btn" class="px-3 py-1 text-xs font-medium rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">
+                    Generate PDF
+                </button>
+                <button id="check-interactions-btn" class="px-3 py-1 text-xs font-medium rounded-lg bg-white border border-gray-200 text-gray-700 hover:bg-gray-50">
+                    Check Interactions
+                </button>
+                <button id="reset-form-btn" class="px-3 py-1 text-xs font-medium rounded-lg bg-white border border-gray-200 text-gray-700 hover:bg-gray-50">
+                    Reset Form
+                </button>
+            </div>
+
+            <!-- Form -->
+            <form id="prescription-form" class="space-y-3">
+                <!-- Patient Details - More compact grid -->
+                <div class="grid grid-cols-3 md:grid-cols-6 gap-2">
+                    <div>
+                        <label class="block text-gray-700 text-xs font-bold mb-1" for="record-date">
+                            Date <span class="text-red-500">*</span>
+                        </label>
+                        <input class=" appearance-none border rounded w-full py-1 px-2 text-gray-700 text-sm leading-tight focus:outline-none focus:ring focus:border-blue-300" id="record-date" type="date" required>
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-xs font-medium text-gray-700 mb-1" for="patient-name">Patient Name <span class="text-red-500">*</span></label>
+                        <input type="text" id="patient-name" name="patient-name" class="w-full rounded-md px-2 py-1 text-sm border border-gray-300" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1" for="op-number">OP Number</label>
+                        <input type="text" id="op-number" name="op-number" class="w-full rounded-md px-2 py-1 text-sm border border-gray-300" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1" for="patient-age">Age <span class="text-red-500">*</span></label>
+                        <input type="number" id="patient-age" name="patient-age" class="w-full rounded-md px-2 py-1 text-sm border border-gray-300" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1" for="patient-gender">Gender <span class="text-red-500">*</span></label>
+                        <select id="patient-gender" name="patient-gender" class="w-full rounded-md px-2 py-1 text-sm border border-gray-300 bg-white" required>
+                            <option value="">Select</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="col-span-3 md:col-span-4">
+                        <label class="block text-xs font-medium text-gray-700 mb-1" for="place">Place</label>
+                        <input type="text" id="place" name="place" class="w-full rounded-md px-2 py-1 text-sm border border-gray-300" required>
+                    </div>
+                    
+                </div>
+
+                <!-- Medical Details - Reduced spacing -->
+                <div class="space-y-2">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1" for="diagnosis">Diagnosis</label>
+                        <textarea id="diagnosis" name="diagnosis" rows="1" class="w-full rounded-lg px-2 py-1 text-sm border border-gray-300" required></textarea>
+                    </div>
+                </div>
+
+                <!-- Medications - Compact table -->
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block text-xs font-medium text-gray-700">Medications <span class="text-red-500">*</span></label>
+                        <button type="button" id="add-medication-btn" class="text-xs text-emerald-600 hover:text-emerald-700 no-print">+ Add Medication</button>
+                    </div>
+                    <div class="overflow-x-auto rounded-lg border border-gray-200">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-2 py-1 text-left text-xs font-medium text-gray-500">Medicine</th>
+                                    <th class="px-2 py-1 text-left text-xs font-medium text-gray-500">Dosage</th>
+                                    <th class="px-2 py-1 text-left text-xs font-medium text-gray-500">Frequency</th>
+                                    <th class="px-2 py-1 text-left text-xs font-medium text-gray-500">Duration</th>
+                                    <th class="px-2 py-1 text-left text-xs font-medium text-gray-500">Instructions</th>
+                                    <th class="px-2 py-1 text-left text-xs font-medium text-gray-500 no-print"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="medications-tbody" class="bg-white divide-y divide-gray-200">
+                                <!-- Medication rows will be added here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Abbreviations - More compact layout -->
+                <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-1 text-xs p-2 bg-gray-50 rounded-lg">
+                    <div><span class="font-medium">AF</span> - After Food</div>
+                    <div><span class="font-medium">BBF</span> - Before Breakfast</div>
+                    <div><span class="font-medium">AN</span> - Afternoon</div>
+                    <div><span class="font-medium">M</span> - Morning</div>
+                    <div><span class="font-medium">N</span> - Night</div>
+                    <div><span class="font-medium">BD</span> - Two Times</div>
+                    <div><span class="font-medium">TID</span> - Three Times</div>
+                </div>
+
+                <!-- Medical Details - Reduced spacing -->
+                <div class="space-y-2">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-700 mb-1" for="diagnosis">Advised</label>
+                        <textarea id="diagnosis" name="diagnosis" rows="3" class="w-full rounded-lg px-2 py-1 text-sm border border-gray-300"></textarea>
+                    </div>
+                </div>
+
+                <div class="col-span-3 md:col-span-2">
+                    <label class="block text-xs font-medium text-gray-700 mb-1" for="review-after">Review After <span class="text-red-500">*</span></label>
+                    <input type="date" id="review-after" name="review-after" class="w-full rounded-md px-2 py-1 text-sm border border-gray-300" required>
+                </div>
+                <!-- Updated version with English, Telugu, and Hindi aligned on the left -->
+                <div class="border-t pt-2 flex justify-start items-center space-x-4">
+                    <p class="font-bold text-xs">Do not provide more than the prescribed number of medicines to the patient.</p>
+                    <p class="font-bold text-xs">దయచేసి సూచించిన మందుల సంఖ్యకు మించిన మందులు ఇవ్వకూడదు.</p>
+                    
+                </div>
+
+               <!-- Updated version with right-aligned text -->
+                <div class="border-t pt-2 flex justify-end items-center">
+                    <p class="text-sm text-right">- By <span id="prescribed-by">Dr. B. Navya Mounika</span><br>M.B.B.S, M.D. Psychiatry</p>
+                </div>
+
+            </form>
+
+            <!-- Footer - Reduced padding -->
+            <div class="text-center text-xs text-gray-500 pt-2 border-t">
+                InnerWhispers.in | Support: +91 6300219473 | help.innerwhispers@gmail.com
+            </div>
+        </div>
+    </div>
+
+    <!-- Medication interactions modal -->
+    <div id="interactions-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg shadow-lg max-w-3xl w-full max-h-[80vh] overflow-y-auto">
+            <div class="p-4">
+                <div class="flex justify-between items-center mb-2">
+                    <h3 class="text-lg font-semibold text-gray-900">Medication Interactions</h3>
+                    <button id="close-modal-btn" class="text-gray-500 hover:text-gray-700">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+                <div id="interactions-content"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Set today's date as default for date fields
+        window.onload = function() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('record-date').value = today;
+            
+            // Set default review date to 1 month from now
+            const reviewDate = new Date();
+            reviewDate.setMonth(reviewDate.getMonth() + 1);
+            document.getElementById('review-after').value = reviewDate.toISOString().split('T')[0];
+
+            // Initialize the app
+            setupEventListeners();
+            loadDoctorInfo();
+            restoreDraft();
+            
+            // Add an initial medication row if none exists
+            if (document.querySelectorAll('#medications-tbody tr').length === 0) {
+                addMedication();
+            }
+        };
+
+        function setupEventListeners() {
+            document.getElementById('save-draft-btn').addEventListener('click', function() {
+                saveDraft();
+                showAlert('Draft saved successfully', 'success');
+            });
+            
+            document.getElementById('generate-pdf-btn').addEventListener('click', generatePDF);
+            document.getElementById('check-interactions-btn').addEventListener('click', checkDrugInteractions);
+            document.getElementById('reset-form-btn').addEventListener('click', resetForm);
+            document.getElementById('add-medication-btn').addEventListener('click', addMedication);
+
+            // Track changes to doctor info
+            const doctorElements = ['doctor-name', 'doctor-qualification', 'doctor-specialization', 'doctor-registration'];
+            doctorElements.forEach(id => {
+                document.getElementById(id).addEventListener('input', saveDoctorInfo);
+                document.getElementById(id).addEventListener('blur', saveDoctorInfo);
+            });
+
+            // Close modal when clicking outside
+            document.getElementById('interactions-modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    this.classList.add('hidden');
+                }
+            });
+
+            // Close modal button
+            document.getElementById('close-modal-btn').addEventListener('click', function() {
+                document.getElementById('interactions-modal').classList.add('hidden');
+            });
+            
+            // Prevent form submission which would reload the page
+            document.getElementById('prescription-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                return false;
+            });
+
+            // Auto-save on form changes
+            const form = document.getElementById('prescription-form');
+            const inputs = form.querySelectorAll('input, textarea, select');
+            
+            inputs.forEach(input => {
+                input.addEventListener('change', saveDraft);
+                input.addEventListener('blur', saveDraft);
+            });
+            
+            // Debounced autosave for textareas
+            const textareas = form.querySelectorAll('textarea');
+            textareas.forEach(textarea => {
+                textarea.addEventListener('input', debounce(saveDraft, 1000));
+            });
+        }
+        
+        function debounce(func, wait) {
+            let timeout;
+            return function() {
+                const context = this;
+                const args = arguments;
+                clearTimeout(timeout);
+                timeout = setTimeout(() => {
+                    func.apply(context, args);
+                }, wait);
+            };
+        }
+
+        function saveDoctorInfo() {
+            const doctorInfo = {
+                name: document.getElementById('doctor-name').textContent,
+                qualification: document.getElementById('doctor-qualification').textContent,
+                specialization: document.getElementById('doctor-specialization').textContent,
+                registration: document.getElementById('doctor-registration').textContent
+            };
+            
+            localStorage.setItem('doctor-info', JSON.stringify(doctorInfo));
+            
+            // Update the prescribed-by field
+            document.getElementById('prescribed-by').textContent = doctorInfo.name;
+        }
+        
+        function loadDoctorInfo() {
+            const savedInfo = localStorage.getItem('doctor-info');
+            if (savedInfo) {
+                try {
+                    const doctorInfo = JSON.parse(savedInfo);
+                    if (doctorInfo.name) {
+                        document.getElementById('doctor-name').textContent = doctorInfo.name;
+                        document.getElementById('prescribed-by').textContent = doctorInfo.name;
+                    }
+                    if (doctorInfo.qualification) document.getElementById('doctor-qualification').textContent = doctorInfo.qualification;
+                    if (doctorInfo.specialization) document.getElementById('doctor-specialization').textContent = doctorInfo.specialization;
+                    if (doctorInfo.registration) document.getElementById('doctor-registration').textContent = doctorInfo.registration;
+                } catch (e) {
+                    console.error('Error loading doctor info:', e);
+                }
+            }
+        }
+
+        function saveDraft() {
+            const formData = {
+                patientName: document.getElementById('patient-name').value,
+                opNumber: document.getElementById('op-number').value,
+                patientAge: document.getElementById('patient-age').value,
+                patientGender: document.getElementById('patient-gender').value,
+                recordDate: document.getElementById('record-date').value,
+                place: document.getElementById('place').value,
+                diagnosis: document.getElementById('diagnosis').value,
+                reviewAfter: document.getElementById('review-after').value,
+                medications: []
+            };
+            
+            const medicationRows = document.querySelectorAll('#medications-tbody tr');
+            medicationRows.forEach(row => {
+                const inputs = row.querySelectorAll('input');
+                if (inputs.length >= 5) {
+                    formData.medications.push({
+                        medicine: inputs[0].value,
+                        dosage: inputs[1].value,
+                        frequency: inputs[2].value,
+                        duration: inputs[3].value,
+                        instructions: inputs[4].value
+                    });
+                }
+            });
+            
+            try {
+                localStorage.setItem('prescription-draft', JSON.stringify(formData));
+            } catch (e) {
+                console.error('Error saving draft to localStorage:', e);
+                showAlert('Failed to save draft. Storage may be full.', 'error');
+            }
+        }
+
+        function restoreDraft() {
+            const savedData = localStorage.getItem('prescription-draft');
+            if (savedData) {
+                try {
+                    const formData = JSON.parse(savedData);
+                    
+                    document.getElementById('patient-name').value = formData.patientName || '';
+                    document.getElementById('op-number').value = formData.opNumber || '';
+                    document.getElementById('patient-age').value = formData.patientAge || '';
+                    document.getElementById('patient-gender').value = formData.patientGender || '';
+                    document.getElementById('record-date').value = formData.recordDate || '';
+                    document.getElementById('place').value = formData.place || '';
+                    document.getElementById('diagnosis').value = formData.diagnosis || '';
+                    document.getElementById('review-after').value = formData.reviewAfter || '';
+                    
+                    if (formData.medications && formData.medications.length > 0) {
+                        const tbody = document.getElementById('medications-tbody');
+                        tbody.innerHTML = '';
+                        
+                        formData.medications.forEach(med => {
+                            addMedication();
+                            const rows = document.querySelectorAll('#medications-tbody tr');
+                            const lastRow = rows[rows.length - 1];
+                            const inputs = lastRow.querySelectorAll('input');
+                            
+                            if (inputs.length >= 5) {
+                                inputs[0].value = med.medicine || '';
+                                inputs[1].value = med.dosage || '';
+                                inputs[2].value = med.frequency || '';
+                                inputs[3].value = med.duration || '';
+                                inputs[4].value = med.instructions || '';
+                            }
+                        });
+                    }
+                } catch (e) {
+                    console.error('Error restoring draft:', e);
+                    showAlert('Error restoring previous draft', 'error');
+                }
+            }
+        }
+
+        function addMedication() {
+            const tbody = document.getElementById('medications-tbody');
+            const row = document.createElement('tr');
+            
+            row.innerHTML = `
+                <td class="px-2 py-1"><input type="text" class="w-full medication-input rounded-lg px-2 py-1 text-sm border border-gray-300" required></td>
+                <td class="px-2 py-1"><input type="text" class="w-full min-w-[70px] medication-input rounded-lg px-2 py-1 text-sm border border-gray-300" placeholder="10mg"></td>
+                <td class="px-2 py-1"><input type="text" class="w-full min-w-[60px] medication-input rounded-lg px-2 py-1 text-sm border border-gray-300" placeholder="BD"></td>
+                <td class="px-2 py-1"><input type="text" class="w-full min-w-[60px] medication-input rounded-lg px-2 py-1 text-sm border border-gray-300" placeholder="30d"></td>
+                <td class="px-2 py-1"><input type="text" class="w-full min-w-[60px] medication-input rounded-lg px-2 py-1 text-sm border border-gray-300" placeholder="AF"></td>
+                <td class="px-2 py-1 no-print">
+                    <button type="button" class="text-xs text-red-500 hover:text-red-700 remove-row-btn">✕</button>
+                </td>
+            `;
+            
+            tbody.appendChild(row);
+            
+            row.querySelector('.remove-row-btn').addEventListener('click', function() {
+                if (document.querySelectorAll('#medications-tbody tr').length > 1) {
+                    row.remove();
+                    saveDraft();
+                } else {
+                    const inputs = row.querySelectorAll('input');
+                    inputs.forEach(input => {
+                        input.value = '';
+                    });
+                    saveDraft();
+                }
+            });
+            
+            const inputs = row.querySelectorAll('input');
+            inputs.forEach(input => {
+                input.addEventListener('change', saveDraft);
+                input.addEventListener('blur', saveDraft);
+            });
+        }
+
+        function validateForm() {
+            const requiredFields = ['patient-name', 'patient-age', 'patient-gender', 'record-date', 'review-after'];
+            let isValid = true;
+            let firstInvalidElement = null;
+
+            // Reset all error highlighting
+            document.querySelectorAll('.border-red-500').forEach(el => {
+                el.classList.remove('border-red-500');
+            });
+
+            requiredFields.forEach(field => {
+                const element = document.getElementById(field);
+                if (!element.value.trim()) {
+                    isValid = false;
+                    element.classList.add('border-red-500');
+                    if (!firstInvalidElement) firstInvalidElement = element;
+                }
+            });
+
+            const medicationRows = document.querySelectorAll('#medications-tbody tr');
+            let hasMedication = false;
+            
+            medicationRows.forEach(row => {
+                const medicineInput = row.querySelector('input');
+                if (medicineInput && medicineInput.value.trim()) {
+                    hasMedication = true;
+                }
+            });
+
+            if (!hasMedication) {
+                isValid = false;
+                const firstMedicineInput = document.querySelector('#medications-tbody tr:first-child input:first-child');
+                if (firstMedicineInput) {
+                    firstMedicineInput.classList.add('border-red-500');
+                    if (!firstInvalidElement) firstInvalidElement = firstMedicineInput;
+                }
+                showAlert('Please add at least one medication', 'error');
+            }
+
+            if (!isValid) {
+                showAlert('Please fill in all required fields', 'error');
+                if (firstInvalidElement) {
+                    firstInvalidElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    firstInvalidElement.focus();
+                }
+            }
+
+            return isValid;
+        }
+
+        function generatePDF() {
+            if (!validateForm()) return;
+            
+            // Hide non-print elements for printing
+            document.querySelectorAll('.no-print').forEach(el => {
+                el.style.display = 'none';
+            });
+            
+            // Print the document
+            window.print();
+            
+            // Restore the original content
+            document.querySelectorAll('.no-print').forEach(el => {
+                el.style.display = '';
+            });
+            
+            showAlert('PDF generated successfully', 'success');
+        }
+
+        function resetForm() {
+            if (!confirm('Are you sure you want to reset the form? All unsaved data will be lost.')) {
+                return;
+            }
+            
+            document.getElementById('prescription-form').reset();
+            document.getElementById('medications-tbody').innerHTML = '';
+            addMedication();
+            
+            // Reset error highlighting
+            document.querySelectorAll('.border-red-500').forEach(el => {
+                el.classList.remove('border-red-500');
+            });
+            
+            // Set today's date as default
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('record-date').value = today;
+            
+            // Set default review date to 1 month from now
+            const reviewDate = new Date();
+            reviewDate.setMonth(reviewDate.getMonth() + 1);
+            document.getElementById('review-after').value = reviewDate.toISOString().split('T')[0];
+            
+            saveDraft(); // Save the reset state
+            
+            showAlert('Form reset successfully', 'success');
+        }
+
+        function checkDrugInteractions() {
+            const medications = [];
+            const medicationRows = document.querySelectorAll('#medications-tbody tr');
+            
+            medicationRows.forEach(row => {
+                const medicineInput = row.querySelector('input');
+                if (medicineInput && medicineInput.value.trim()) {
+                    medications.push(medicineInput.value.trim().toLowerCase());
+                }
+            });
+            
+            if (medications.length < 2) {
+                showAlert('Need at least two medications to check interactions', 'warning');
+                return;
+            }
+            
+            // Sample interaction database - in a real app, this would come from an API
+            const knownInteractions = {
+                'fluoxetine': ['tramadol', 'amitriptyline', 'nortriptyline', 'warfarin', 'imipramine', 'alprazolam'],
+                'sertraline': ['tramadol', 'amitriptyline', 'warfarin', 'clopidogrel', 'diazepam'],
+                'escitalopram': ['tramadol', 'amitriptyline', 'clopidogrel', 'metoprolol'],
+                'alprazolam': ['fluoxetine', 'ketoconazole', 'erythromycin', 'clarithromycin'],
+                'clonazepam': ['valproate', 'carbamazepine', 'phenytoin'],
+                'lithium': ['nsaids', 'diuretics', 'acei', 'arbs', 'metronidazole'],
+                'valproate': ['clonazepam', 'lamotrigine', 'carbamazepine', 'phenytoin'],
+                'lamotrigine': ['valproate', 'carbamazepine', 'phenytoin'],
+                'carbamazepine': ['valproate', 'clonazepam', 'lamotrigine', 'phenytoin', 'warfarin'],
+                'risperidone': ['carbamazepine', 'phenytoin', 'fluoxetine', 'paroxetine'],
+                'olanzapine': ['carbamazepine', 'fluoxetine', 'fluvoxamine'],
+                'haloperidol': ['carbamazepine', 'phenytoin', 'rifampin', 'fluoxetine'],
+                'aripiprazole': ['carbamazepine', 'phenytoin', 'ketoconazole', 'fluoxetine', 'paroxetine']
+            };
+            
+            // Look for interactions
+            const interactions = [];
+            
+            for (let i = 0; i < medications.length; i++) {
+                for (let j = i + 1; j < medications.length; j++) {
+                    const med1 = medications[i];
+                    const med2 = medications[j];
+                    
+                    // Check if med1 has known interactions with med2
+                    if (knownInteractions[med1] && knownInteractions[med1].includes(med2)) {
+                        interactions.push({ med1, med2 });
+                    }
+                    
+                    // Check if med2 has known interactions with med1
+                    if (knownInteractions[med2] && knownInteractions[med2].includes(med1)) {
+                        interactions.push({ med1: med2, med2: med1 });
+                    }
+                }
+            }
+            
+            // Display interactions in modal
+            const modalContent = document.getElementById('interactions-content');
+            
+            if (interactions.length === 0) {
+                modalContent.innerHTML = `
+                    <div class="bg-green-50 p-4 mb-4 rounded-lg">
+                        <div class="flex">
+                            <div class="flex-shrink-0">
+                               <svg class="h-5 w-5 text-green-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                </svg>
+                            </div>
+                            <div class="ml-3">
+                                <p class="text-sm font-medium text-green-800">No known interactions found between these medications.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">Note: This is a basic check and may not catch all possible interactions. Always consult drug information resources for comprehensive information.</p>
+                `;
+            } else {
+                let interactionsHtml = `
+                    <div class="bg-yellow-50 p-4 mb-4 rounded-lg">
+                        <div class="flex">
+                            <div class="flex-shrink-0">
+                                <svg class="h-5 w-5 text-yellow-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                                </svg>
+                            </div>
+                            <div class="ml-3">
+                                <h3 class="text-sm font-medium text-yellow-800">Potential interactions found (${interactions.length})</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                `;
+                
+                interactions.forEach(interaction => {
+                    interactionsHtml += `
+                        <div class="p-3 border rounded-lg">
+                            <p class="font-medium text-sm">${capitalizeFirstLetter(interaction.med1)} + ${capitalizeFirstLetter(interaction.med2)}</p>
+                            <p class="text-sm text-gray-600 mt-1">These medications may interact. Consider adjusting dosage or monitoring closely.</p>
+                        </div>
+                    `;
+                });
+                
+                interactionsHtml += `
+                    </div>
+                    <p class="text-xs text-gray-500 mt-4">This is a basic check and may not catch all possible interactions. Always consult drug information resources for comprehensive information.</p>
+                `;
+                
+                modalContent.innerHTML = interactionsHtml;
+            }
+            
+            // Show the modal
+            document.getElementById('interactions-modal').classList.remove('hidden');
+        }
+        
+        function capitalizeFirstLetter(string) {
+            return string.charAt(0).toUpperCase() + string.slice(1);
+        }
+
+        function showAlert(message, type) {
+            const alertContainer = document.getElementById('alert-container');
+            const alertId = 'alert-' + Date.now();
+            
+            let bgColor, textColor, borderColor;
+            
+            switch(type) {
+                case 'success':
+                    bgColor = 'bg-green-50';
+                    textColor = 'text-green-800';
+                    borderColor = 'border-green-300';
+                    break;
+                case 'error':
+                    bgColor = 'bg-red-50';
+                    textColor = 'text-red-800';
+                    borderColor = 'border-red-300';
+                    break;
+                case 'warning':
+                    bgColor = 'bg-yellow-50';
+                    textColor = 'text-yellow-800';
+                    borderColor = 'border-yellow-300';
+                    break;
+                default:
+                    bgColor = 'bg-blue-50';
+                    textColor = 'text-blue-800';
+                    borderColor = 'border-blue-300';
+            }
+            
+            const alertHtml = `
+                <div id="${alertId}" class="rounded-lg p-3 shadow-md border ${borderColor} ${bgColor} mb-2 flex justify-between items-center transition-opacity duration-500">
+                    <span class="${textColor} text-sm">${message}</span>
+                    <button class="text-gray-400 hover:text-gray-600 ml-2" onclick="document.getElementById('${alertId}').remove()">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+            `;
+            
+            const alertElement = document.createElement('div');
+            alertElement.innerHTML = alertHtml;
+            alertContainer.appendChild(alertElement.firstElementChild);
+            
+            // Auto-dismiss after 5 seconds
+            setTimeout(() => {
+                const alert = document.getElementById(alertId);
+                if (alert) {
+                    alert.style.opacity = '0';
+                    setTimeout(() => {
+                        if (alert && alert.parentNode) {
+                            alert.remove();
+                        }
+                    }, 500);
+                }
+            }, 5000);
+        }
+    </script>
+</body>
+</html>
